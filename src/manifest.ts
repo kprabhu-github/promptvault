@@ -20,6 +20,7 @@ export default defineManifest({
     service_worker: 'src/background/index.ts',
     type: 'module',
   },
+  options_page: 'src/options/index.html',
   permissions: ['storage', 'contextMenus', 'activeTab', 'scripting'],
   commands: {
     'open-palette': {

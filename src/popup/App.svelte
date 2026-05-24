@@ -6,6 +6,8 @@
     type Prompt, type Folder,
   } from '$lib/storage'
   import { search } from '$lib/search'
+  import { applyTheme } from '$ui/theme'
+  import { getSettings } from '$lib/storage'
   import PromptList from '$ui/PromptList.svelte'
   import PromptEditor from '$ui/PromptEditor.svelte'
   import FolderTree from '$ui/FolderTree.svelte'
@@ -22,7 +24,11 @@
     folders = await listFolders()
     prompts = await listPrompts({ folderId: activeFolderId })
   }
-  onMount(refresh)
+  onMount(async () => {
+    const s = await getSettings()
+    applyTheme(s.theme)
+    await refresh()
+  })
 
   async function handleSave(data: { title: string; body: string; tags: string[] }) {
     if (editing) await updatePrompt(editing.id, { ...data })
