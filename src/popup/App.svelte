@@ -1,32 +1,49 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { listPrompts, createPrompt, deletePrompt, updatePrompt, type Prompt } from '$lib/storage'
+  import {
+    listPrompts, listFolders, createPrompt, createFolder,
+    deletePrompt, updatePrompt,
+    type Prompt, type Folder,
+  } from '$lib/storage'
   import PromptList from '$ui/PromptList.svelte'
   import PromptEditor from '$ui/PromptEditor.svelte'
+  import FolderTree from '$ui/FolderTree.svelte'
 
   let prompts = $state<Prompt[]>([])
+  let folders = $state<Folder[]>([])
+  let activeFolderId = $state<string | null>(null)
   let mode = $state<'list' | 'edit' | 'new'>('list')
   let editing = $state<Prompt | null>(null)
 
-  async function refresh() { prompts = await listPrompts() }
+  async function refresh() {
+    folders = await listFolders()
+    prompts = await listPrompts({ folderId: activeFolderId })
+  }
   onMount(refresh)
 
   async function handleSave(data: { title: string; body: string; tags: string[] }) {
-    if (editing) await updatePrompt(editing.id, data)
-    else await createPrompt(data)
+    if (editing) await updatePrompt(editing.id, { ...data })
+    else await createPrompt({ ...data, folderId: activeFolderId })
     mode = 'list'
     editing = null
     await refresh()
   }
-
   async function handleDelete(p: Prompt) {
     if (!confirm(`Delete "${p.title}"?`)) return
     await deletePrompt(p.id)
     await refresh()
   }
+  async function handleCreateFolder(name: string) {
+    await createFolder({ name })
+    await refresh()
+  }
+  async function setActiveFolder(id: string | null) {
+    activeFolderId = id
+    prompts = await listPrompts({ folderId: id })
+  }
 </script>
 
-<main class="w-96 h-[480px] flex flex-col bg-bg text-fg">
+<main class="w-[520px] h-[480px] flex flex-col bg-bg text-fg">
   <header class="flex items-center justify-between p-2 border-b border-border">
     <h1 class="font-semibold">PromptVault</h1>
     {#if mode === 'list'}
@@ -34,16 +51,21 @@
         onclick={() => { editing = null; mode = 'new' }}>+ New</button>
     {/if}
   </header>
-  <div class="flex-1 overflow-y-auto">
+  <div class="flex-1 flex overflow-hidden">
     {#if mode === 'list'}
-      <PromptList {prompts}
-        onSelect={(p) => { editing = p; mode = 'edit' }}
-        onDelete={handleDelete} />
+      <FolderTree {folders} activeId={activeFolderId}
+        onSelect={setActiveFolder} onCreate={handleCreateFolder} />
+      <div class="flex-1 overflow-y-auto">
+        <PromptList {prompts}
+          onSelect={(p) => { editing = p; mode = 'edit' }}
+          onDelete={handleDelete} />
+      </div>
     {:else}
-      <PromptEditor
-        prompt={editing ?? undefined}
-        onSave={handleSave}
-        onCancel={() => { mode = 'list'; editing = null }} />
+      <div class="flex-1 overflow-y-auto">
+        <PromptEditor prompt={editing ?? undefined}
+          onSave={handleSave}
+          onCancel={() => { mode = 'list'; editing = null }} />
+      </div>
     {/if}
   </div>
 </main>
