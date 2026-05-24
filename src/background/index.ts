@@ -30,7 +30,10 @@ chrome.commands.onCommand.addListener(async (command) => {
   if (!tab?.id) return
   try {
     await chrome.tabs.sendMessage(tab.id, { type: 'open-palette' })
-  } catch {
-    // content script not yet injected (e.g. chrome://) — silently ignore
+  } catch (e) {
+    const msg = String(e)
+    if (!msg.includes('Receiving end does not exist')) {
+      console.warn('[PromptVault] sendMessage failed:', e)
+    }
   }
 })

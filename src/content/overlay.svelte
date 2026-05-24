@@ -14,11 +14,28 @@
   let cursor = $state(0)
   let selected = $state<Prompt | null>(null)
   let varValues = $state<Record<string, string>>({})
+  let searchInput = $state<HTMLInputElement | undefined>()
+  let firstVarInput = $state<HTMLInputElement | undefined>()
+
+  $effect(() => {
+    query
+    cursor = 0
+  })
+
+  $effect(() => {
+    if (selected && firstVarInput) {
+      queueMicrotask(() => firstVarInput?.focus())
+    }
+  })
 
   const results = $derived(search(prompts, query))
   const activeVars = $derived(selected ? extractVariables(selected.body) : [])
 
-  onMount(async () => { prompts = await listPrompts() })
+  onMount(async () => {
+    prompts = await listPrompts()
+    await Promise.resolve()
+    searchInput?.focus()
+  })
 
   function onKey(e: KeyboardEvent) {
     if (e.key === 'Escape') { onClose(); return }
@@ -58,7 +75,7 @@
   <div class="w-[600px] bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100
               rounded-lg shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
     {#if !selected}
-      <input bind:value={query} autofocus placeholder="Search prompts…"
+      <input bind:value={query} bind:this={searchInput} placeholder="Search prompts…"
         aria-label="Search prompts"
         class="w-full px-4 py-3 text-base bg-transparent outline-none border-b border-gray-200 dark:border-gray-700" />
       <ul class="max-h-80 overflow-y-auto">
@@ -77,11 +94,17 @@
     {:else}
       <form onsubmit={submitVars} class="p-4 space-y-2">
         <div class="font-medium">{selected.title}</div>
-        {#each activeVars as v (v)}
+        {#each activeVars as v, i (v)}
           <label class="block text-sm">
             <span class="text-gray-500">{v}</span>
-            <input bind:value={varValues[v]} autofocus={v === activeVars[0]}
-              class="mt-1 w-full px-2 py-1 border border-gray-300 dark:border-gray-700 rounded bg-transparent" />
+            {#if i === 0}
+              <input bind:value={varValues[v]}
+                bind:this={firstVarInput}
+                class="mt-1 w-full px-2 py-1 border border-gray-300 dark:border-gray-700 rounded bg-transparent" />
+            {:else}
+              <input bind:value={varValues[v]}
+                class="mt-1 w-full px-2 py-1 border border-gray-300 dark:border-gray-700 rounded bg-transparent" />
+            {/if}
           </label>
         {/each}
         <div class="flex justify-end gap-2 pt-2">

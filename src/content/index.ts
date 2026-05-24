@@ -1,7 +1,7 @@
 import { mount, unmount } from 'svelte'
 import Overlay from './overlay.svelte'
 import { insertIntoFocused, copyToClipboard } from '$lib/injector'
-import '../app.css?inline'
+import cssText from '../app.css?inline'
 
 let host: HTMLDivElement | null = null
 let app: ReturnType<typeof mount> | null = null
@@ -10,7 +10,10 @@ let savedFocused: HTMLElement | null = null
 function close() {
   if (app) { unmount(app); app = null }
   if (host) { host.remove(); host = null }
-  if (savedFocused) { savedFocused.focus(); savedFocused = null }
+  if (savedFocused) {
+    if (savedFocused.isConnected) savedFocused.focus()
+    savedFocused = null
+  }
 }
 
 function open() {
@@ -19,6 +22,9 @@ function open() {
   host = document.createElement('div')
   host.id = 'promptvault-host'
   const shadow = host.attachShadow({ mode: 'open' })
+  const styleEl = document.createElement('style')
+  styleEl.textContent = cssText
+  shadow.appendChild(styleEl)
   const root = document.createElement('div')
   shadow.appendChild(root)
   document.documentElement.appendChild(host)
