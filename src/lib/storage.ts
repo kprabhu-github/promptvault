@@ -82,9 +82,10 @@ export async function getPrompt(id: string): Promise<Prompt | undefined> {
 export async function updatePrompt(id: string, patch: Partial<Prompt>): Promise<Prompt> {
   const next: Partial<Prompt> = { ...patch, updatedAt: Date.now() }
   if (patch.body !== undefined) next.variables = extractVariables(patch.body)
-  await db.prompts.update(id, next)
+  const updated = await db.prompts.update(id, next)
+  if (updated === 0) throw new Error(`Prompt not found: ${id}`)
   const p = await db.prompts.get(id)
-  if (!p) throw new Error(`Prompt ${id} not found after update`)
+  if (!p) throw new Error(`Prompt not found: ${id}`)
   return p
 }
 
@@ -93,9 +94,10 @@ export async function deletePrompt(id: string): Promise<void> {
 }
 
 export async function recordUse(id: string): Promise<void> {
-  const p = await db.prompts.get(id)
-  if (!p) return
-  await db.prompts.update(id, { useCount: p.useCount + 1, lastUsedAt: Date.now() })
+  await db.prompts.where('id').equals(id).modify(p => {
+    p.useCount = (p.useCount ?? 0) + 1
+    p.lastUsedAt = Date.now()
+  })
 }
 
 export async function createFolder(input: { name: string; parentId?: string | null; color?: string | null }): Promise<Folder> {
