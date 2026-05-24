@@ -1,0 +1,136 @@
+import Dexie, { type Table } from 'dexie'
+import { newId } from './ids'
+import { extractVariables } from './variables'
+
+export interface Prompt {
+  id: string
+  title: string
+  body: string
+  variables: string[]
+  folderId: string | null
+  tags: string[]
+  createdAt: number
+  updatedAt: number
+  useCount: number
+  lastUsedAt: number | null
+}
+
+export interface Folder {
+  id: string
+  name: string
+  parentId: string | null
+  color: string | null
+}
+
+export interface Settings {
+  id: 'singleton'
+  hotkey: string
+  theme: 'auto' | 'light' | 'dark'
+  defaultSortOrder: 'recent' | 'frequent' | 'alphabetical' | 'created'
+  paletteWidth: number
+}
+
+class PromptVaultDB extends Dexie {
+  prompts!: Table<Prompt, string>
+  folders!: Table<Folder, string>
+  settings!: Table<Settings, string>
+
+  constructor() {
+    super('promptvault')
+    this.version(1).stores({
+      prompts: 'id, folderId, createdAt, updatedAt, useCount, lastUsedAt, *tags',
+      folders: 'id, parentId, name',
+      settings: 'id',
+    })
+  }
+}
+
+export const db = new PromptVaultDB()
+
+export type NewPrompt = Partial<Prompt> & { title: string; body: string }
+
+export async function createPrompt(input: NewPrompt): Promise<Prompt> {
+  const now = Date.now()
+  const p: Prompt = {
+    id: newId(),
+    title: input.title,
+    body: input.body,
+    variables: extractVariables(input.body),
+    folderId: input.folderId ?? null,
+    tags: input.tags ?? [],
+    createdAt: now,
+    updatedAt: now,
+    useCount: 0,
+    lastUsedAt: null,
+  }
+  await db.prompts.add(p)
+  return p
+}
+
+export async function listPrompts(opts: { folderId?: string | null } = {}): Promise<Prompt[]> {
+  let coll = db.prompts.orderBy('createdAt').reverse()
+  if (opts.folderId !== undefined) {
+    coll = coll.filter(p => p.folderId === opts.folderId)
+  }
+  return coll.toArray()
+}
+
+export async function getPrompt(id: string): Promise<Prompt | undefined> {
+  return db.prompts.get(id)
+}
+
+export async function updatePrompt(id: string, patch: Partial<Prompt>): Promise<Prompt> {
+  const next: Partial<Prompt> = { ...patch, updatedAt: Date.now() }
+  if (patch.body !== undefined) next.variables = extractVariables(patch.body)
+  await db.prompts.update(id, next)
+  const p = await db.prompts.get(id)
+  if (!p) throw new Error(`Prompt ${id} not found after update`)
+  return p
+}
+
+export async function deletePrompt(id: string): Promise<void> {
+  await db.prompts.delete(id)
+}
+
+export async function recordUse(id: string): Promise<void> {
+  const p = await db.prompts.get(id)
+  if (!p) return
+  await db.prompts.update(id, { useCount: p.useCount + 1, lastUsedAt: Date.now() })
+}
+
+export async function createFolder(input: { name: string; parentId?: string | null; color?: string | null }): Promise<Folder> {
+  const f: Folder = {
+    id: newId(),
+    name: input.name,
+    parentId: input.parentId ?? null,
+    color: input.color ?? null,
+  }
+  await db.folders.add(f)
+  return f
+}
+
+export async function listFolders(): Promise<Folder[]> {
+  return db.folders.orderBy('name').toArray()
+}
+
+const DEFAULT_SETTINGS: Settings = {
+  id: 'singleton',
+  hotkey: 'CommandOrControl+Shift+P',
+  theme: 'auto',
+  defaultSortOrder: 'recent',
+  paletteWidth: 600,
+}
+
+export async function getSettings(): Promise<Settings> {
+  const s = await db.settings.get('singleton')
+  if (s) return s
+  await db.settings.put(DEFAULT_SETTINGS)
+  return DEFAULT_SETTINGS
+}
+
+export async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
+  const cur = await getSettings()
+  const next = { ...cur, ...patch, id: 'singleton' as const }
+  await db.settings.put(next)
+  return next
+}

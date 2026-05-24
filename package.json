@@ -17,8 +17,8 @@
   "dependencies": {
     "dexie": "^4.0.10",
     "fuse.js": "^7.0.0",
-    "ulid": "^2.3.0",
-    "papaparse": "^5.4.1"
+    "papaparse": "^5.4.1",
+    "ulid": "^2.3.0"
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "^2.4.0",
@@ -32,6 +32,7 @@
     "autoprefixer": "^10.4.20",
     "eslint": "^9.10.0",
     "eslint-plugin-svelte": "^2.44.0",
+    "fake-indexeddb": "^6.2.5",
     "jsdom": "^25.0.0",
     "postcss": "^8.4.47",
     "svelte": "^5.0.0",
