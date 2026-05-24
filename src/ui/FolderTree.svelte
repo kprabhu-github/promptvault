@@ -28,7 +28,7 @@
     >{f.name}</button>
   {/each}
   <div class="mt-2 flex gap-1">
-    <input bind:value={newName} placeholder="New folder"
+    <input bind:value={newName} placeholder="New folder" aria-label="New folder name"
       class="flex-1 px-1 py-0.5 border border-border rounded bg-bg text-xs" />
     <button onclick={add} class="px-1 text-xs">+</button>
   </div>

@@ -6,7 +6,7 @@ import manifest from './src/manifest'
 import { resolve } from 'path'
 
 export default defineConfig({
-  plugins: [svelte(), crx({ manifest }), svelteTesting()],
+  plugins: [svelte(), crx({ manifest }), ...(process.env.VITEST ? [svelteTesting()] : [])],
   resolve: {
     alias: {
       $lib: resolve(__dirname, 'src/lib'),

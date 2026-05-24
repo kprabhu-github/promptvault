@@ -66,7 +66,7 @@
         onSelect={setActiveFolder} onCreate={handleCreateFolder} />
       <div class="flex-1 overflow-y-auto">
         <div class="p-2 border-b border-border">
-          <input bind:value={query} placeholder="Search prompts…"
+          <input bind:value={query} placeholder="Search prompts…" aria-label="Search prompts"
             class="w-full px-2 py-1 text-sm border border-border rounded bg-bg" />
         </div>
         <PromptList prompts={visiblePrompts}
