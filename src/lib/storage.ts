@@ -136,3 +136,34 @@ export async function updateSettings(patch: Partial<Settings>): Promise<Settings
   await db.settings.put(next)
   return next
 }
+
+import type { ParsedPrompt } from './importers/aiprm'
+
+export async function bulkInsertPrompts(items: ParsedPrompt[]): Promise<number> {
+  const now = Date.now()
+  const records: Prompt[] = items.map(it => ({
+    id: newId(),
+    title: it.title,
+    body: it.body,
+    variables: extractVariables(it.body),
+    folderId: null,
+    tags: it.tags,
+    createdAt: now,
+    updatedAt: now,
+    useCount: 0,
+    lastUsedAt: null,
+  }))
+  await db.prompts.bulkAdd(records)
+  return records.length
+}
+
+export async function exportAll(): Promise<{ prompts: Prompt[]; folders: Folder[] }> {
+  return { prompts: await db.prompts.toArray(), folders: await db.folders.toArray() }
+}
+
+export async function restoreAll(prompts: Prompt[], folders: Folder[]): Promise<void> {
+  await db.transaction('rw', db.prompts, db.folders, async () => {
+    await db.prompts.bulkPut(prompts)
+    await db.folders.bulkPut(folders)
+  })
+}
