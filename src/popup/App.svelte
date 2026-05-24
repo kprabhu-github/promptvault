@@ -18,6 +18,7 @@
   let mode = $state<'list' | 'edit' | 'new'>('list')
   let editing = $state<Prompt | null>(null)
   let query = $state('')
+  let pendingBody = $state<string | null>(null)
   const visiblePrompts = $derived(search(prompts, query))
 
   async function refresh() {
@@ -28,6 +29,13 @@
     const s = await getSettings()
     applyTheme(s.theme)
     await refresh()
+    const stored = await chrome.storage.session.get('pendingPromptBody')
+    if (stored.pendingPromptBody) {
+      editing = null
+      mode = 'new'
+      pendingBody = stored.pendingPromptBody
+      await chrome.storage.session.remove('pendingPromptBody')
+    }
   })
 
   async function handleSave(data: { title: string; body: string; tags: string[] }) {
@@ -75,9 +83,10 @@
       </div>
     {:else}
       <div class="flex-1 overflow-y-auto">
-        <PromptEditor prompt={editing ?? undefined}
+        <PromptEditor
+          prompt={editing ?? (pendingBody ? { title: '', body: pendingBody, tags: [] } : undefined)}
           onSave={handleSave}
-          onCancel={() => { mode = 'list'; editing = null }} />
+          onCancel={() => { mode = 'list'; editing = null; pendingBody = null }} />
       </div>
     {/if}
   </div>

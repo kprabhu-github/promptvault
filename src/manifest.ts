@@ -21,6 +21,13 @@ export default defineManifest({
     type: 'module',
   },
   options_page: 'src/options/index.html',
+  content_scripts: [
+    {
+      matches: ['<all_urls>'],
+      js: ['src/content/index.ts'],
+      run_at: 'document_idle',
+    },
+  ],
   permissions: ['storage', 'contextMenus', 'activeTab', 'scripting'],
   commands: {
     'open-palette': {
