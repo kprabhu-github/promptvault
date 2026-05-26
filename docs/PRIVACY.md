@@ -21,4 +21,4 @@ No data leaves your browser at any point.
 
 If we ever change this policy, the change will be stated prominently on this page and in the extension's update notes.
 
-Questions? Open an issue at https://github.com/<owner>/promptvault.
+Questions? Open an issue at https://github.com/kprabhu-github/promptvault.
