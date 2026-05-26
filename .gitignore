@@ -10,3 +10,4 @@ test-results/
 *.log
 .svelte-kit/
 .vite/
+docs/store/artifacts/
