@@ -1,6 +1,8 @@
 <script lang="ts">
   let { onDismiss }: { onDismiss: () => void } = $props()
-  const isMac = navigator.platform.toUpperCase().includes('MAC')
+  const isMac =
+    (navigator as any).userAgentData?.platform?.toLowerCase().includes('mac')
+    ?? navigator.platform.toUpperCase().includes('MAC')
   const hotkey = isMac ? '⌘+Shift+P' : 'Ctrl+Shift+P'
 </script>
 

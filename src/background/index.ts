@@ -21,7 +21,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   const text = results[0]?.result
   if (!text) return
   await chrome.storage.session.set({ pendingPromptBody: text })
-  await chrome.action.openPopup()
+  await chrome.tabs.create({ url: chrome.runtime.getURL('src/popup/index.html') })
 })
 
 chrome.commands.onCommand.addListener(async (command) => {

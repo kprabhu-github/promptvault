@@ -36,7 +36,9 @@
       class="mt-1 w-full px-2 py-1 border border-border rounded bg-bg" />
   </label>
   <div class="text-xs text-muted">
-    To change the hotkey, visit <code>chrome://extensions/shortcuts</code>.
+    To change the hotkey, visit your browser's extension shortcuts page
+    (<code>chrome://extensions/shortcuts</code> in Chrome,
+    <code>edge://extensions/shortcuts</code> in Edge).
   </div>
   <button class="px-3 py-1 bg-accent text-white rounded">Save</button>
 </form>

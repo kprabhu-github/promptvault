@@ -24,7 +24,6 @@ export interface Folder {
 
 export interface Settings {
   id: 'singleton'
-  hotkey: string
   theme: 'auto' | 'light' | 'dark'
   defaultSortOrder: 'recent' | 'frequent' | 'alphabetical' | 'created'
   paletteWidth: number
@@ -117,7 +116,6 @@ export async function listFolders(): Promise<Folder[]> {
 
 const DEFAULT_SETTINGS: Settings = {
   id: 'singleton',
-  hotkey: 'CommandOrControl+Shift+P',
   theme: 'auto',
   defaultSortOrder: 'recent',
   paletteWidth: 600,
@@ -153,7 +151,9 @@ export async function bulkInsertPrompts(items: ParsedPrompt[]): Promise<number> 
     useCount: 0,
     lastUsedAt: null,
   }))
-  await db.prompts.bulkAdd(records)
+  await db.transaction('rw', db.prompts, async () => {
+    await db.prompts.bulkAdd(records)
+  })
   return records.length
 }
 
